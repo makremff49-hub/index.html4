@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>Slot Machine Game</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      font-family: Arial, sans-serif;
+    }
+    .preloader-container {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #fff;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 10;
+      overflow: hidden;
+      transition: opacity 0.7s;
+    }
+    .preloader {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border-radius: 50%;
+      z-index: 2;
+      filter: drop-shadow(0 0 8px #a3001b);
+      animation: grow 2.2s cubic-bezier(.25,1.5,.5,1) forwards;
+    }
+    @keyframes grow {
+      0% { transform: scale(0.08); opacity: 0.2; }
+      20% { opacity: 0.4; }
+      60% { opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .crack {
+      position: absolute;
+      width: 80px;
+      aspect-ratio: 1;
+      background: #a3001b;
+      clip-path: polygon(
+        50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%,
+        21% 91%, 32% 57%, 2% 35%, 39% 35%
+      );
+      animation: rotate 2.7s linear infinite;
+      box-shadow: 0 0 20px #a3001b99;
+    }
+    .crack2 { width: 96px; animation-delay: 0.3s; }
+    .crack3 { width: 112px; animation-delay: 0.6s; }
+    .crack4 { width: 128px; animation-delay: 0.9s; }
+    .crack5 { width: 144px; animation-delay: 1.2s; }
+    @keyframes rotate { to { rotate: 360deg; } }
+
+    .progress-bar-container {
+      width: 300px;
+      margin-top: 40px;
+      text-align: center;
+      z-index: 3;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 18px;
+      background: #ddd;
+      border-radius: 9px;
+      overflow: hidden;
+      box-shadow: 0 0 12px #a3001b55;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffc9d0 0%, #a3001b 100%);
+      border-radius: 9px 0 0 9px;
+      transition: width 0.4s;
+      box-shadow: 0 0 20px #a3001b55;
+    }
+    .progress-text {
+      color: #a3001b;
+      font-family: sans-serif;
+      margin-top: 8px;
+      font-size: 1.2em;
+      letter-spacing: 1px;
+      text-shadow: 0 0 6px #ffd6dd;
+    }
+    #main-content {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 1;
+      text-align: center;
+    }
+    #character-image {
+      width: 44vw;
+      max-width: 220px;
+      height: auto;
+      margin-top: 40px;
+      box-shadow: 0 0 30px #0002;
+      border-radius: 12px;
+      background: #000;
+      display: inline-block;
+      cursor: pointer;
+      transition: box-shadow 0.3s;
+    }
+    @media (max-width: 600px) {
+      #character-image {
+        width: 60vw;
+        max-width: 60vw;
+      }
+    }
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+      100% { transform: translateX(0); }
+    }
+    #character-image.shake {
+      animation: shake 0.45s;
+      box-shadow: 0 0 50px #a3001b44;
+    }
+    #lang-switch-btn, #slot-btn {
+      position: absolute;
+      right: 18px;
+      z-index: 20;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      box-shadow: 0 2px 9px #0008, 0 1px 2px #444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: box-shadow 0.2s, transform 0.2s;
+      padding: 0;
+      background: linear-gradient(135deg, #3a398c 0%, #2b2b2b 100%);
+    }
+    #lang-switch-btn { top: 18px; }
+    #lang-switch-btn:hover, #slot-btn:hover {
+      box-shadow: 0 4px 18px #000a, 0 2px 6px #444;
+      transform: scale(1.11);
+    }
+    #lang-switch-btn .icon {
+      width: 18px;
+      height: 18px;
+      background: radial-gradient(circle at 7px 7px, #fff 55%, #7bb7ff 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 4px #7bb7ff55;
+      font-family: Arial, sans-serif;
+      font-size: 0.75em;
+      color: #0c397a;
+      font-weight: bold;
+      letter-spacing: 0.1em;
+    }
+    #lang-switch-btn .icon::before {
+      content: '🌐';
+      font-size: 1em;
+      filter: drop-shadow(0 0 1px #fff);
+    }
+    #lang-switch-btn .lang {
+      position: absolute;
+      bottom: 2px;
+      right: 8px;
+      font-size: 0.57em;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 3px #000;
+      pointer-events: none;
+      user-select: none;
+    }
+    #slot-btn {
+      top: 62px;
+      background: linear-gradient(135deg, #b94a00 0%, #ffd149 100%);
+    }
+    #slot-btn .slot-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #222;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 0 8px #fff7, 0 0 4px #ffd14988;
+      overflow: hidden;
+    }
+    #slot-btn .slot-icon .col {
+      position: absolute;
+      top: 3px;
+      width: 5px;
+      height: 16px;
+      background: #fff2;
+      border-radius: 2px;
+      left: 4px;
+    }
+    #slot-btn .slot-icon .col2 { left: 10px; }
+    #slot-btn .slot-icon .col3 { left: 16px; }
+    #slot-btn .slot-icon .seven {
+      position: absolute;
+      top: 6px;
+      left: 1px;
+      font-size: 0.7em;
+      font-weight: bold;
+      color: #ff6b00;
+      text-shadow: 0 1px 2px #fff, 0 0 7px #ffd149;
+      font-family: Arial Black, Arial, sans-serif;
+      transform: rotate(-5deg);
+      z-index: 2;
+    }
+    #slot-btn .slot-icon .seven2 { left: 8px; transform: rotate(0deg);}
+    #slot-btn .slot-icon .seven3 { left: 15px; transform: rotate(4deg);}
+    #slot-btn .slot-icon .cherry {
+      position: absolute;
+      top: 14px;
+      left: 15px;
+      font-size: 0.5em;
+      color: #ff0033;
+      z-index: 2;
+      text-shadow: 0 0 2px #fff, 0 0 2px #222;
+    }
+    #slot-btn .slot-icon .bell {
+      position: absolute;
+      top: 14px;
+      left: 1px;
+      font-size: 0.5em;
+      color: #ffe155;
+      z-index: 2;
+      text-shadow: 0 0 2px #fff, 0 0 2px #222;
+    }
+    #slot-btn .slot-icon .fruit {
+      position: absolute;
+      top: 2px;
+      left: 1px;
+      font-size: 0.5em;
+      color: #ffad11;
+      z-index: 2;
+      text-shadow: 0 0 2px #fff, 0 0 2px #222;
+    }
+    #slot-btn .slot-icon .watermelon {
+      position: absolute;
+      top: 2px;
+      left: 8px;
+      font-size: 0.5em;
+      color: #85e666;
+      z-index: 2;
+      text-shadow: 0 0 2px #fff, 0 0 2px #222;
+    }
+    #slot-btn .slot-icon .grape {
+      position: absolute;
+      top: 2px;
+      left: 15px;
+      font-size: 0.5em;
+      color: #6a39a3;
+      z-index: 2;
+      text-shadow: 0 0 2px #fff, 0 0 2px #222;
+    }
+
+    /* شاشة اللعبة سلوت ماشين */
+    #slot-machine-full {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #111;
+      z-index: 111;
+      text-align: center;
+      transition: opacity 0.3s;
+    }
+    #slot-machine-full .close-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: #222;
+      color: #ffd149;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      font-size: 1.5em;
+      cursor: pointer;
+      box-shadow: 0 1px 7px #0006;
+      transition: background 0.2s;
+      z-index: 120;
+    }
+    #slot-machine-full .close-btn:hover {
+      background: #ffd149;
+      color: #222;
+    }
+    #slot-machine-full .machine-container {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 310px;
+      background: linear-gradient(135deg, #222 60%, #ffd14913 100%);
+      border-radius: 18px;
+      box-shadow: 0 0 45px #ffd14944, 0 2px 12px #0009;
+      padding: 28px 22px 32px 22px;
+      color: #fff;
+    }
+    #slot-machine-full .title {
+      font-size: 1.17em;
+      color: #ffd149;
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      text-shadow: 0 2px 8px #ffa;
+    }
+    #slot-machine-full .reels {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
+      margin-bottom: 18px;
+    }
+    #slot-machine-full .reel {
+      width: 64px;
+      height: 88px;
+      background: linear-gradient(135deg, #222 65%, #ffd14922 100%);
+      border-radius: 11px;
+      box-shadow: 0 2px 9px #0008;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.7em;
+      color: #fff;
+      border: 2px solid #ffd14977;
+      position: relative;
+      overflow: hidden;
+    }
+    #slot-machine-full .result {
+      margin-top: 14px;
+      font-size: 1.25em;
+      font-weight: bold;
+      color: #ffd149;
+      text-shadow: 0 2px 8px #ffa;
+      min-height: 1.5em;
+    }
+    #slot-machine-full .spin-btn {
+      margin-top: 18px;
+      width: 148px;
+      height: 44px;
+      background: linear-gradient(135deg, #ffd149 0%, #b94a00 100%);
+      border: none;
+      border-radius: 10px;
+      font-size: 1.15em;
+      font-weight: bold;
+      color: #b94a00;
+      box-shadow: 0 2px 9px #b94a00a8;
+      cursor: pointer;
+      transition: box-shadow 0.15s, transform 0.15s;
+    }
+    #slot-machine-full .spin-btn:hover {
+      box-shadow: 0 4px 18px #ffd149a8;
+      transform: scale(1.04);
+      color: #222;
+      background: linear-gradient(135deg, #ffe155 0%, #ff9800 100%);
+    }
+  </style>
+</head>
+<body>
+  <!-- زر تبديل اللغة ثلاثي الأبعاد صغير في أعلى اليمين -->
+  <button id="lang-switch-btn" title="تبديل اللغة">
+    <div class="icon"></div>
+    <span class="lang" id="lang-label">العربية</span>
+  </button>
+  <!-- زر سلوت ماشين ثلاثي الأبعاد أسفل زر اللغة وبجانب الشكل -->
+  <button id="slot-btn" title="سلوت ماشين">
+    <div class="slot-icon">
+      <div class="col"></div>
+      <div class="col col2"></div>
+      <div class="col col3"></div>
+      <span class="seven">7</span>
+      <span class="seven seven2">7</span>
+      <span class="seven seven3">7</span>
+      <span class="cherry">🍒</span>
+      <span class="bell">🔔</span>
+      <span class="fruit">🍊</span>
+      <span class="watermelon">🍉</span>
+      <span class="grape">🍇</span>
+    </div>
+  </button>
+  <div class="preloader-container" id="preloader">
+    <div class="preloader">
+      <div class="crack crack1"></div>
+      <div class="crack crack2"></div>
+      <div class="crack crack3"></div>
+      <div class="crack crack4"></div>
+      <div class="crack crack5"></div>
+    </div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="bar"></div>
+      </div>
+      <div class="progress-text" id="percent">0%</div>
+    </div>
+  </div>
+  <div id="main-content">
+    <img id="character-image" src="logo.png" alt="الشخصية" />
+  </div>
+  <!-- لعبة سلوت ماشين شاشة كاملة -->
+  <div id="slot-machine-full">
+    <button class="close-btn" title="إغلاق">✖</button>
+    <div class="machine-container">
+      <div class="title">Slot Machine</div>
+      <div class="reels">
+        <div class="reel" id="full-reel1">7</div>
+        <div class="reel" id="full-reel2">🍉</div>
+        <div class="reel" id="full-reel3">🍒</div>
+      </div>
+      <div class="result" id="full-slot-result"></div>
+      <button class="spin-btn" id="full-spin-btn">Spin 🎰</button>
+    </div>
+  </div>
+  <script>
+    // تحريك النسبة المئوية والشريط
+    let percent = 0;
+    const percentText = document.getElementById('percent');
+    const bar = document.getElementById('bar');
+    function animateProgress() {
+      if (percent < 100) {
+        percent += 1;
+        bar.style.width = percent + '%';
+        percentText.textContent = percent + '%';
+        setTimeout(animateProgress, 35);
+      } else {
+        showMainContent();
+      }
+    }
+    animateProgress();
+
+    // تشغيل صوت beep عند كل دورة كاملة
+    let beepInterval;
+    function playBeep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 700;
+      gain.gain.value = 0.07;
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      oscillator.start();
+      setTimeout(() => {
+        oscillator.stop();
+        ctx.close();
+      }, 120);
+    }
+    function startBeepOnLoop() {
+      playBeep();
+      beepInterval = setInterval(playBeep, 2700);
+    }
+    setTimeout(startBeepOnLoop, 2300);
+
+    // إظهار صورة الشخصية بعد الانتهاء
+    function showMainContent() {
+      clearInterval(beepInterval);
+      const preloader = document.getElementById('preloader');
+      preloader.style.opacity = '0';
+      setTimeout(() => {
+        preloader.style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+      }, 800);
+    }
+
+    // حركة اهتزاز بسيطة عند الضغط
+    document.addEventListener("DOMContentLoaded", function() {
+      const img = document.getElementById('character-image');
+      if (img) {
+        img.addEventListener('click', function() {
+          img.classList.add('shake');
+          setTimeout(function() {
+            img.classList.remove('shake');
+          }, 450);
+        });
+      }
+    });
+
+    // زر تبديل اللغة
+    const langBtn = document.getElementById('lang-switch-btn');
+    const langLabel = document.getElementById('lang-label');
+    const langs = [
+      { code: 'ar', label: 'العربية' },
+      { code: 'en', label: 'English' },
+      { code: 'fr', label: 'Français' },
+    ];
+    let currentLang = 0;
+    langBtn.addEventListener('click', function() {
+      currentLang = (currentLang + 1) % langs.length;
+      langLabel.textContent = langs[currentLang].label;
+      document.documentElement.lang = langs[currentLang].code;
+    });
+
+    // زر سلوت ماشين يظهر اللعبة شاشة كاملة
+    const slotBtn = document.getElementById('slot-btn');
+    const slotMachineFull = document.getElementById('slot-machine-full');
+    slotBtn.addEventListener('click', function() {
+      slotMachineFull.style.display = "block";
+      slotMachineFull.style.opacity = "1";
+      document.getElementById('main-content').style.display = "none";
+    });
+    // زر إغلاق اللعبة
+    document.querySelector('#slot-machine-full .close-btn').onclick = function() {
+      slotMachineFull.style.display = "none";
+      document.getElementById('main-content').style.display = "block";
+    };
+
+    // لعبة سلوت ماشين شاشة كاملة - ثلاث طوابق تدور بسرعة
+    const slotSymbols = ['7', '🍉', '🍒', '🍊', '🔔', '🍇'];
+    const fullSpinBtn = document.getElementById('full-spin-btn');
+    const fullReels = [
+      document.getElementById('full-reel1'),
+      document.getElementById('full-reel2'),
+      document.getElementById('full-reel3'),
+    ];
+    const fullSlotResult = document.getElementById('full-slot-result');
+    let spinning = false;
+
+    fullSpinBtn.addEventListener('click', function() {
+      if (spinning) return;
+      spinning = true;
+      fullSlotResult.textContent = '';
+      let spins = [0, 0, 0];
+      let intervals = [];
+      // دور كل طابق بسرعة ثم توقف بالتدريج
+      for (let i = 0; i < 3; i++) {
+        intervals[i] = setInterval(() => {
+          fullReels[i].textContent = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+        }, 50 + i * 35); // سرعة مختلفة لكل طابق
+      }
+      setTimeout(() => clearInterval(intervals[0]), 900);
+      setTimeout(() => clearInterval(intervals[1]), 1200);
+      setTimeout(() => clearInterval(intervals[2]), 1500);
+      setTimeout(() => {
+        // النتيجة
+        if (fullReels[0].textContent === fullReels[1].textContent && fullReels[1].textContent === fullReels[2].textContent) {
+          if (fullReels[0].textContent === '7') {
+            fullSlotResult.textContent = 'JACKPOT! 🔥🔥🔥';
+          } else {
+            fullSlotResult.textContent = 'WINNER! 🎉';
+          }
+        } else {
+          fullSlotResult.textContent = 'Try Again!';
+        }
+        spinning = false;
+      }, 1600);
+    });
+  </script>
+</body>
+</html>
